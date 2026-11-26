@@ -21,7 +21,7 @@ void AddSC_xorwow_guild_bank_tab();   // ".guild buytab" - guild bank tabs at th
 void AddSC_xorwow_engineering_arrows();   // engineering bullet recipes make arrows too, ".ammo"
 void AddSC_xorwow_stable_slot();   // ".stable buyslot" - stable slots at the realm's price
 void AddSC_xorwow_gather_nodes();   // tells the XorWoW addon when a tracked herb or ore reaches the minimap
-void AddSC_xorwow_expansion_lock();   // Outland and Northrend closed while the level cap is 60
+void AddSC_xorwow_expansion_lock();   // Outland/Northrend open with the level cap (70 / 80)
 void AddSC_xorwow_radio();   // the song title for the XorWoW addon's radio button
 void AddSC_xorwow_guild_hall();   // the Guildstone's teleport, the "Edit Guild Hall" rank toggle
 void AddSC_xorwow_guild_hall_build();   // guild hall build mode: objects placed, moved and refunded

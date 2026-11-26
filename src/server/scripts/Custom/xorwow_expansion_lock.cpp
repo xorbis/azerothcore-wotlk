@@ -1,20 +1,24 @@
 /*
- * XorWoW: Outland and Northrend are closed while the realm is capped at level 60.
+ * XorWoW: the expansions open with the level cap (MaxPlayerLevel in worldserver.conf).
  *
- * The rest of the lock is data (data/sql/custom/db_world/2026_09_27_00_xorwow_expansion_lock.sql):
- * every Burning Crusade and Wrath dungeon and raid is in `disables`, which takes them out of the
- * dungeon finder and closes their entrances, and the four boats/zeppelins to Northrend are gone.
- * This script covers what data cannot:
+ *   cap below 70  -> Outland and Northrend closed (stage 1, 2026-09-27)
+ *   cap below 80  -> Northrend closed, Outland open (stage 2, The Burning Crusade, 2026-11-26)
+ *   cap 80        -> everything open
  *
- *  - any teleport into Northrend (map 571) or into the Outland zones of map 530 is refused: the
- *    Dark Portal, summons, a bot following its master. Map 530 also holds Eversong, Ghostlands,
- *    Silvermoon, Azuremyst, Bloodmyst and the Exodar, so it is closed zone by zone, not as a map.
+ * The rest of the lock is data: every dungeon and raid of a closed expansion is in `disables`,
+ * which takes it out of the dungeon finder and closes its entrance
+ * (data/sql/custom/db_world/2026_09_27_00_xorwow_expansion_lock.sql, the Burning Crusade rows
+ * removed again by 2026_11_26_00_xorwow_burning_crusade_open.sql), and the four boats/zeppelins
+ * to Northrend are gone. This script covers what data cannot:
+ *
+ *  - any teleport into a closed continent is refused: the Dark Portal, summons, a bot following
+ *    its master. Map 530 also holds Eversong, Ghostlands, Silvermoon, Azuremyst, Bloodmyst and
+ *    the Exodar, so it is closed zone by zone, not as a map.
  *  - a character that logs in or wanders (zone change) into a closed place is sent to their
  *    hearthstone point, or to Stormwind/Orgrimmar when that is closed too (their hearthstone is
- *    rebound there). Random bots that were above 60 are the ones this catches.
+ *    rebound there).
  *
- * GMs with .gm on are exempt. To reopen, remove this script from custom_script_loader.cpp and run
- * the undo block at the end of the SQL file.
+ * GMs with .gm on are exempt. The cap is read when the check runs, so .reload config moves it.
  */
 
 #include "AreaDefines.h"
@@ -23,6 +27,7 @@
 #include "MapMgr.h"
 #include "Player.h"
 #include "ScriptMgr.h"
+#include "World.h"
 #include "WorldSession.h"
 
 #include <unordered_set>
@@ -30,8 +35,8 @@
 namespace
 {
     // Zones of map 530 that are Outland (plus the level 70 Isle of Quel'Danas). The Blood Elf and
-    // Draenei starting zones and the seas around them stay open.
-    std::unordered_set<uint32> const ClosedOutlandZones =
+    // Draenei starting zones and the seas around them are always open.
+    std::unordered_set<uint32> const OutlandZones =
     {
         3483,   // Hellfire Peninsula
         3518,   // Nagrand
@@ -46,17 +51,29 @@ namespace
         4080,   // Isle of Quel'Danas
     };
 
-    constexpr char const* ClosedMessage = "Outland and Northrend are closed while the level cap is 60.";
+    // 0 classic only, 1 + The Burning Crusade, 2 + Wrath of the Lich King
+    uint32 OpenExpansion()
+    {
+        uint32 cap = sWorld->getIntConfig(CONFIG_MAX_PLAYER_LEVEL);
+        return cap >= 80 ? 2 : cap >= 70 ? 1 : 0;
+    }
+
+    char const* ClosedMessage()
+    {
+        return OpenExpansion() == 0 ? "Outland and Northrend are closed while the level cap is 60."
+                                    : "Northrend is closed while the level cap is 70.";
+    }
 
     bool IsClosed(uint32 mapId, uint32 zoneId)
     {
+        uint32 open = OpenExpansion();
         if (mapId == MAP_NORTHREND)
-            return true;
+            return open < 2;
         if (mapId == MAP_OUTLAND)
-            return ClosedOutlandZones.count(zoneId) != 0;
-        // Inside a Burning Crusade or Wrath dungeon/raid (closed by `disables` for new entries)
+            return open < 1 && OutlandZones.count(zoneId) != 0;
+        // Inside a dungeon/raid of a closed expansion (closed by `disables` for new entries)
         if (MapEntry const* map = sMapStore.LookupEntry(mapId))
-            return map->IsDungeon() && map->Expansion() >= 1;
+            return map->IsDungeon() && map->Expansion() > open;
         return false;
     }
 
@@ -95,7 +112,7 @@ namespace
         }
 
         if (player->TeleportTo(home))
-            ChatHandler(player->GetSession()).PSendSysMessage("{} You have been sent to {}.", ClosedMessage, where);
+            ChatHandler(player->GetSession()).PSendSysMessage("{} You have been sent to {}.", ClosedMessage(), where);
     }
 }
 
@@ -117,7 +134,7 @@ public:
         if (!IsClosed(mapId, sMapMgr->GetZoneId(PHASEMASK_NORMAL, mapId, x, y, z)))
             return true;
 
-        player->GetSession()->SendAreaTriggerMessage(ClosedMessage);
+        player->GetSession()->SendAreaTriggerMessage(ClosedMessage());
         return false;
     }
 
