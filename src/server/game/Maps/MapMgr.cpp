@@ -219,7 +219,9 @@ Map::EnterState MapMgr::PlayerCannotEnter(uint32 mapid, Player* player, bool log
                 return Map::CANNOT_ENTER_UNSPECIFIED_REASON;
             }
 
-    if (!player->IsAlive())
+    // XorWoW: not at login into a scripted instance map (guild hall) - the corpse location is loaded
+    // only after this check, so every ghost looked corpseless and was sent to the hearthstone point
+    if (!player->IsAlive() && !(loginCheck && GetScriptedInstanceMap(mapid)))
     {
         if (player->HasCorpse())
         {

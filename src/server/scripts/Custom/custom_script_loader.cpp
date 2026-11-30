@@ -37,6 +37,7 @@ void AddSC_xorwow_unit_marks();   // the XorWoW addon's bot, altbot and card dro
 void AddSC_xorwow_item_lock();   // items locked in the bags or bank cannot be sold to a vendor
 void AddSC_xorwow_guild_bank_column();   // the guild bank column the XorWoW addon's radio buttons pick for deposits
 void AddSC_xorwow_view_distance();   // the XorWoW addon's Graphics slider for how far creatures and objects are seen
+void AddSC_xorwow_ghost_return();   // the XorWoW addon's ghost bar: back to the closest spirit healer
 
 // The name of this function should match:
 // void Add${NameOfDirectory}Scripts()
@@ -63,4 +64,5 @@ void AddCustomScripts()
     AddSC_xorwow_item_lock();
     AddSC_xorwow_guild_bank_column();
     AddSC_xorwow_view_distance();
+    AddSC_xorwow_ghost_return();
 }
