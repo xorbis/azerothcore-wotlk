@@ -528,6 +528,8 @@ namespace lfg
         bool IsSeasonActive(uint32 dungeonId);
         /// Checks if given dungeon map is disabled
         bool IsDungeonDisabled(uint32 mapId, Difficulty difficulty) const;
+        /// XorWoW: a random dungeon whose whole pool is disabled (closed expansion) is closed too
+        bool IsRandomDungeonDisabled(uint32 randomDungeonId);
         /// Gets the random dungeon reward corresponding to given dungeon and player level
         LfgReward const* GetRandomDungeonReward(uint32 dungeon, uint8 level);
         /// Returns all random and seasonal dungeons for given level and expansion

@@ -503,6 +503,8 @@ namespace lfg
                 lockData = LFG_LOCKSTATUS_INSUFFICIENT_EXPANSION;
             else if (IsDungeonDisabled(dungeon->map, dungeon->difficulty))
                 lockData = LFG_LOCKSTATUS_RAID_LOCKED;
+            else if (dungeon->type == LFG_TYPE_RANDOM && IsRandomDungeonDisabled(dungeon->id))
+                lockData = LFG_LOCKSTATUS_RAID_LOCKED;
             else if (dungeon->difficulty > DUNGEON_DIFFICULTY_NORMAL && (!mapEntry || !mapEntry->IsRaid()) && sInstanceSaveMgr->PlayerIsPermBoundToInstance(player->GetGUID(), dungeon->map, Difficulty(dungeon->difficulty)))
                 lockData = LFG_LOCKSTATUS_RAID_LOCKED;
             else if ((dungeon->minlevel > level && !sWorld->getBoolConfig(CONFIG_DUNGEON_ACCESS_REQUIREMENTS_LFG_DBC_LEVEL_OVERRIDE)) || (sWorld->getBoolConfig(CONFIG_DUNGEON_ACCESS_REQUIREMENTS_LFG_DBC_LEVEL_OVERRIDE) && ar && ar->levelMin > 0 && ar->levelMin > level))
@@ -673,6 +675,10 @@ namespace lfg
                 {
                     case LFG_TYPE_RANDOM:
                         if (dungeons.size() > 1)               // Only allow 1 random dungeon
+                        {
+                            joinData.result = LFG_JOIN_DUNGEON_INVALID;
+                        }
+                        else if (IsRandomDungeonDisabled(*it)) // XorWoW: closed expansion
                         {
                             joinData.result = LFG_JOIN_DUNGEON_INVALID;
                         }
@@ -2969,7 +2975,8 @@ namespace lfg
         {
             lfg::LFGDungeonData const& dungeon = itr->second;
             if ((dungeon.type == lfg::LFG_TYPE_RANDOM || (dungeon.seasonal && sLFGMgr->IsSeasonActive(dungeon.id)))
-                    && dungeon.expansion <= expansion && dungeon.minlevel <= level && level <= dungeon.maxlevel)
+                    && dungeon.expansion <= expansion && dungeon.minlevel <= level && level <= dungeon.maxlevel
+                    && !(dungeon.type == lfg::LFG_TYPE_RANDOM && IsRandomDungeonDisabled(dungeon.id)))
                 randomDungeons.insert(dungeon.Entry());
         }
         return randomDungeons;
@@ -2979,6 +2986,22 @@ namespace lfg
     {
         return sDisableMgr->IsDisabledFor(DISABLE_TYPE_MAP, mapId, nullptr, difficulty) ||
             sDisableMgr->IsDisabledFor(DISABLE_TYPE_LFG_MAP, mapId, nullptr);
+    }
+
+    // XorWoW: Random Lich King (Heroic) has no map of its own, so `disables` never reaches it. It is
+    // closed while every dungeon of its pool is disabled (the expansion lock), and opens with them.
+    bool LFGMgr::IsRandomDungeonDisabled(uint32 randomDungeonId)
+    {
+        LfgDungeonSet const& pool = GetDungeonsByRandom(randomDungeonId);
+        if (pool.empty())
+            return false;
+
+        for (uint32 dungeonId : pool)
+            if (LFGDungeonData const* dungeon = GetLFGDungeon(dungeonId))
+                if (!IsDungeonDisabled(dungeon->map, Difficulty(dungeon->difficulty)))
+                    return false;
+
+        return true;
     }
 
     bool LFGMgr::IsPlayerQueuedForRandomDungeon(ObjectGuid guid)
