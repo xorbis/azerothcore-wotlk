@@ -22,6 +22,7 @@
 #include "SpellScript.h"
 #include "SpellScriptLoader.h"
 #include "blood_furnace.h"
+#include "Player.h"
 #include "SpellMgr.h"
 
 enum Say
@@ -63,15 +64,46 @@ struct boss_broggok : public BossAI
         summoned->CastSpell(summoned, SPELL_POISON, true, 0, 0, me->GetGUID());
     }
 
+    // XorWoW: during the gauntlet Broggok stays out of combat so the group drops combat between
+    // waves and can resurrect (instance_blood_furnace.cpp holds the next cell while anyone is
+    // dead). He used to keep the wipe check through zone combat, so it is done here instead:
+    // nobody alive in the instance resets the gauntlet.
+    void UpdateAI(uint32 diff) override
+    {
+        if (!me->IsEngaged() && instance->GetBossState(DATA_BROGGOK) == IN_PROGRESS)
+        {
+            _wipeCheckTimer += diff;
+            if (_wipeCheckTimer >= 2000)
+            {
+                _wipeCheckTimer = 0;
+                if (!AnyPlayerAlive())
+                    Reset();
+            }
+            return;
+        }
+
+        BossAI::UpdateAI(diff);
+    }
+
+    bool AnyPlayerAlive() const
+    {
+        for (MapReference const& ref : me->GetMap()->GetPlayers())
+            if (Player* player = ref.GetSource())
+                if (!player->IsGameMaster() && player->IsAlive())
+                    return true;
+        return false;
+    }
+
     void DoAction(int32 action) override
     {
         switch (action)
         {
             case ACTION_PREPARE_BROGGOK:
-                me->SetInCombatWithZone();
+                _wipeCheckTimer = 0;
                 instance->SetBossState(DATA_BROGGOK, IN_PROGRESS);
                 break;
             case ACTION_ACTIVATE_BROGGOK:
+                me->SetInCombatWithZone();
                 scheduler.Schedule(10s, [this](TaskContext context)
                 {
                     DoCastVictim(SPELL_SLIME_SPRAY);
@@ -91,6 +123,9 @@ struct boss_broggok : public BossAI
                 break;
         }
     }
+
+private:
+    uint32 _wipeCheckTimer = 0;
 };
 
 class go_broggok_lever : public GameObjectScript

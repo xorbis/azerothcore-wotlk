@@ -19,6 +19,12 @@
 #include "InstanceMapScript.h"
 #include "InstanceScript.h"
 #include "blood_furnace.h"
+#include "GameTime.h"
+#include "Player.h"
+
+// XorWoW: longest wait for dead players before the next gauntlet stage opens anyway
+constexpr Seconds GAUNTLET_REZ_WAIT = 60s;
+constexpr uint32 GROUP_GAUNTLET_REZ = 1;
 
 DoorData const doorData[] =
 {
@@ -118,6 +124,7 @@ public:
                     ActivateCell(DATA_PRISON_CELL1);
                 else if (state == NOT_STARTED)
                 {
+                    scheduler.CancelGroup(GROUP_GAUNTLET_REZ);
                     ResetPrisons();
                     DoRespawnGameObject(DATA_BROGGOK_LEVER);
                 }
@@ -191,13 +198,45 @@ public:
         void PrisonerDied(ObjectGuid guid)
         {
             if (_prisonersCell[0].find(guid) != _prisonersCell[0].end() && --_prisonerCounter[0] <= 0)
-                ActivateCell(DATA_PRISON_CELL2);
+                QueueNextStage(DATA_PRISON_CELL2);
             else if (_prisonersCell[1].find(guid) != _prisonersCell[1].end() && --_prisonerCounter[1] <= 0)
-                ActivateCell(DATA_PRISON_CELL3);
+                QueueNextStage(DATA_PRISON_CELL3);
             else if (_prisonersCell[2].find(guid) != _prisonersCell[2].end() && --_prisonerCounter[2] <= 0)
-                ActivateCell(DATA_PRISON_CELL4);
+                QueueNextStage(DATA_PRISON_CELL4);
             else if (_prisonersCell[3].find(guid) != _prisonersCell[3].end() && --_prisonerCounter[3] <= 0)
-                ActivateCell(DATA_BROGGOK_REAR_DOOR);
+                QueueNextStage(DATA_BROGGOK_REAR_DOOR);
+        }
+
+        // XorWoW: the gauntlet no longer holds the whole instance in combat (boss_broggok.cpp), so
+        // the group drops combat once a wave is dead. The next cell (or Broggok) then waits while
+        // anyone in the instance is dead, up to GAUNTLET_REZ_WAIT, so they can be resurrected.
+        bool AnyPlayerDead() const
+        {
+            for (MapReference const& ref : instance->GetPlayers())
+                if (Player* player = ref.GetSource())
+                    if (!player->IsGameMaster() && !player->IsAlive())
+                        return true;
+            return false;
+        }
+
+        void QueueNextStage(uint8 id)
+        {
+            if (!AnyPlayerDead())
+            {
+                ActivateCell(id);
+                return;
+            }
+
+            _stageWaitStart = GameTime::GetGameTime();
+            scheduler.Schedule(1s, GROUP_GAUNTLET_REZ, [this, id](TaskContext context)
+            {
+                if (AnyPlayerDead() && GameTime::GetGameTime() - _stageWaitStart < GAUNTLET_REZ_WAIT)
+                {
+                    context.Repeat(1s);
+                    return;
+                }
+                ActivateCell(id);
+            });
         }
 
         void ActivateCell(uint8 id)
@@ -235,6 +274,7 @@ public:
             ObjectGuid _prisonGUIDs[4];
             GuidSet _prisonersCell[4];
             uint8 _prisonerCounter[4];
+            Seconds _stageWaitStart = 0s;
     };
 
     InstanceScript* GetInstanceScript(InstanceMap* map) const override
