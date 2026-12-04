@@ -970,6 +970,11 @@ void ScriptMgr::OnPlayerAfterTakeItemFromMail(Player* player, Item* item, uint32
     CALL_ENABLED_HOOKS(PlayerScript, PLAYERHOOK_ON_AFTER_TAKE_ITEM_FROM_MAIL, script->OnPlayerAfterTakeItemFromMail(player, item, count));
 }
 
+void ScriptMgr::OnPlayerLootRollStart(Player* player, uint32 itemId)
+{
+    CALL_ENABLED_HOOKS(PlayerScript, PLAYERHOOK_ON_LOOT_ROLL_START, script->OnPlayerLootRollStart(player, itemId));
+}
+
 bool ScriptMgr::OnPlayerCanLearnSpell(Player* player, uint32 spellId)
 {
     CALL_ENABLED_BOOLEAN_HOOKS(PlayerScript, PLAYERHOOK_CAN_LEARN_SPELL, !script->OnPlayerCanLearnSpell(player, spellId));

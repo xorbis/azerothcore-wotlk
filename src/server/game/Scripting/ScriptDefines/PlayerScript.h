@@ -237,6 +237,7 @@ enum PlayerHook
     PLAYERHOOK_ON_BEFORE_RECEIVE_SPELL_LIST_FROM_TRAINER,
     PLAYERHOOK_ON_GET_TRAINER_SPELL_STATE,
     PLAYERHOOK_ON_AFTER_TRAIN_SPELL,
+    PLAYERHOOK_ON_LOOT_ROLL_START,
     PLAYERHOOK_END
 };
 
@@ -890,6 +891,15 @@ public:
      * @param count Number of items taken
      */
     virtual void OnPlayerAfterTakeItemFromMail(Player* /*player*/, Item* /*item*/, uint32 /*count*/) {}
+
+    /**
+     * @brief XorWoW: called when a group loot roll window is sent to a player (group loot,
+     *        need before greed, and pending rolls resent at login). Fires per player shown the roll.
+     *
+     * @param player The player who sees the roll window
+     * @param itemId The item template being rolled for
+     */
+    virtual void OnPlayerLootRollStart(Player* /*player*/, uint32 /*itemId*/) {}
 
     /**
      * @brief This hook is called before a player learns a spell, and can cancel the learning.
