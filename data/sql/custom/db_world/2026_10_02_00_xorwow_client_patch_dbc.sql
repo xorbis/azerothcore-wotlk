@@ -3958,3 +3958,48 @@ INSERT INTO `achievement_criteria_dbc` (`ID`, `Achievement_Id`, `Type`, `Asset_I
 (14124, 5124, 28, 269063, 1, 0, 0, 0, 0, 'Fair Match', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', 16712190, 2, 0, 0, 0, 1),
 (14125, 5125, 28, 269064, 1, 0, 0, 0, 0, 'Worthy Opponent', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', 16712190, 2, 0, 0, 0, 1),
 (14126, 5126, 28, 269065, 1, 0, 0, 0, 0, 'Beat the Machine', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', 16712190, 2, 0, 0, 0, 1);
+
+DELETE FROM `soundentries_dbc` WHERE `ID` IN (260100, 260101, 260102, 260103, 260104, 260105, 260106, 260107, 260108, 260109, 260110, 260111, 260112, 260113, 260114, 260115, 260116, 260117, 260118);
+INSERT INTO `soundentries_dbc` (`ID`, `SoundType`, `Name`, `File_1`, `File_2`, `File_3`, `File_4`, `File_5`, `File_6`, `File_7`, `File_8`, `File_9`, `File_10`, `Freq_1`, `Freq_2`, `Freq_3`, `Freq_4`, `Freq_5`, `Freq_6`, `Freq_7`, `Freq_8`, `Freq_9`, `Freq_10`, `DirectoryBase`, `Volumefloat`, `Flags`, `MinDistance`, `DistanceCutoff`, `EAXDef`, `SoundEntriesAdvancedID`) VALUES
+(260100, 29, 'HumanMaleEmoteRoar', 'CharacterRoarsHumanMale.wav', '', '', '', '', '', '', '', '', '', 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 'Sound\\Character\\PlayerRoars', 1.0, 0, 8.0, 45.0, 0, 0),
+(260101, 29, 'HumanFemaleEmoteRoar', 'CharacterRoarsHumanFemale.wav', '', '', '', '', '', '', '', '', '', 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 'Sound\\Character\\PlayerRoars', 1.0, 0, 8.0, 45.0, 0, 0),
+(260102, 29, 'OrcFemaleEmoteRoar', 'CharacterRoarsOrcFemale.wav', '', '', '', '', '', '', '', '', '', 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 'Sound\\Character\\PlayerRoars', 1.0, 0, 8.0, 45.0, 0, 0),
+(260103, 29, 'DwarfMaleEmoteRoar', 'CharacterRoarsDwarfMale.wav', '', '', '', '', '', '', '', '', '', 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 'Sound\\Character\\PlayerRoars', 1.0, 0, 8.0, 45.0, 0, 0),
+(260104, 29, 'DwarfFemaleEmoteRoar', 'CharacterRoarsDwarfFemale.wav', '', '', '', '', '', '', '', '', '', 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 'Sound\\Character\\PlayerRoars', 1.0, 0, 8.0, 45.0, 0, 0),
+(260105, 29, 'NightElfMaleEmoteRoar', 'CharacterRoarsNightElfMale.wav', '', '', '', '', '', '', '', '', '', 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 'Sound\\Character\\PlayerRoars', 1.0, 0, 8.0, 45.0, 0, 0),
+(260106, 29, 'NightElfFemaleEmoteRoar', 'CharacterRoarsNightElfFemale.wav', '', '', '', '', '', '', '', '', '', 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 'Sound\\Character\\PlayerRoars', 1.0, 0, 8.0, 45.0, 0, 0),
+(260107, 29, 'UndeadMaleEmoteRoar', 'CharacterRoarsUndeadMale.wav', '', '', '', '', '', '', '', '', '', 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 'Sound\\Character\\PlayerRoars', 1.0, 0, 8.0, 45.0, 0, 0),
+(260108, 29, 'UndeadFemaleEmoteRoar', 'CharacterRoarsUndeadFemale.wav', '', '', '', '', '', '', '', '', '', 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 'Sound\\Character\\PlayerRoars', 1.0, 0, 8.0, 45.0, 0, 0),
+(260109, 29, 'TaurenMaleEmoteRoar', 'CharacterRoarsTaurenMale.wav', '', '', '', '', '', '', '', '', '', 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 'Sound\\Character\\PlayerRoars', 1.0, 0, 8.0, 45.0, 0, 0),
+(260110, 29, 'TaurenFemaleEmoteRoar', 'CharacterRoarsTaurenFemale.wav', '', '', '', '', '', '', '', '', '', 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 'Sound\\Character\\PlayerRoars', 1.0, 0, 8.0, 45.0, 0, 0),
+(260111, 29, 'GnomeMaleEmoteRoar', 'CharacterRoarsGnomeMale.wav', '', '', '', '', '', '', '', '', '', 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 'Sound\\Character\\PlayerRoars', 1.0, 0, 8.0, 45.0, 0, 0),
+(260112, 29, 'GnomeFemaleEmoteRoar', 'CharacterRoarsGnomeFemale.wav', '', '', '', '', '', '', '', '', '', 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 'Sound\\Character\\PlayerRoars', 1.0, 0, 8.0, 45.0, 0, 0),
+(260113, 29, 'TrollMaleEmoteRoar', 'CharacterRoarsTrollMale.wav', '', '', '', '', '', '', '', '', '', 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 'Sound\\Character\\PlayerRoars', 1.0, 0, 8.0, 45.0, 0, 0),
+(260114, 29, 'TrollFemaleEmoteRoar', 'CharacterRoarsTrollFemale.wav', '', '', '', '', '', '', '', '', '', 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 'Sound\\Character\\PlayerRoars', 1.0, 0, 8.0, 45.0, 0, 0),
+(260115, 29, 'BloodElfMaleEmoteRoar', 'BloodElfMalePCAttackA.wav', '', '', '', '', '', '', '', '', '', 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 'Sound\\Character\\BloodElfMalePC', 1.0, 0, 8.0, 45.0, 0, 0),
+(260116, 29, 'BloodElfFemaleEmoteRoar', 'BloodElfFemalePCPreAggroA.wav', 'BloodElfFemalePCPreAggroB.wav', '', '', '', '', '', '', '', '', 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 'Sound\\Character\\BloodElfFemalePC', 1.0, 0, 8.0, 45.0, 0, 0),
+(260117, 29, 'DraeneiMaleEmoteRoar', 'DraeneiMalePCPreAggro.wav', '', '', '', '', '', '', '', '', '', 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 'Sound\\Character\\DraeneiMalePC', 1.0, 0, 8.0, 45.0, 0, 0),
+(260118, 29, 'DraeneiFemaleEmoteRoar', 'DraeneiFemalePCPreAggro.wav', '', '', '', '', '', '', '', '', '', 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 'Sound\\Character\\DraeneiFemalePC', 1.0, 0, 8.0, 45.0, 0, 0);
+
+DELETE FROM `emotetextsound_dbc` WHERE `ID` IN (840, 841, 842, 843, 844, 845, 846, 847, 848, 849, 850, 851, 852, 853, 854, 855, 856, 857, 858, 859);
+INSERT INTO `emotetextsound_dbc` (`ID`, `EmotesTextId`, `RaceId`, `SexId`, `SoundId`) VALUES
+(840, 75, 1, 0, 260100),
+(841, 75, 1, 1, 260101),
+(842, 75, 2, 0, 9110),
+(843, 75, 2, 1, 260102),
+(844, 75, 3, 0, 260103),
+(845, 75, 3, 1, 260104),
+(846, 75, 4, 0, 260105),
+(847, 75, 4, 1, 260106),
+(848, 75, 5, 0, 260107),
+(849, 75, 5, 1, 260108),
+(850, 75, 6, 0, 260109),
+(851, 75, 6, 1, 260110),
+(852, 75, 7, 0, 260111),
+(853, 75, 7, 1, 260112),
+(854, 75, 8, 0, 260113),
+(855, 75, 8, 1, 260114),
+(856, 75, 10, 0, 260115),
+(857, 75, 10, 1, 260116),
+(858, 75, 11, 0, 260117),
+(859, 75, 11, 1, 260118);
