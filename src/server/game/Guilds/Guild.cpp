@@ -1766,6 +1766,12 @@ bool Guild::HandleGuildHallPayment(CharacterDatabaseTransaction trans, ObjectGui
 }
 
 // XorWoW: profession reagents from the guild bank (xorwow_craft_reagents.cpp)
+// (out of line: _GetItem is inline in this file, the scripts library cannot link to it)
+Item* Guild::XorWoWBankItem(uint8 tabId, uint8 slotId) const
+{
+    return _GetItem(tabId, slotId);
+}
+
 int32 Guild::XorWoWRemainingWithdrawals(ObjectGuid guid, uint8 tabId) const
 {
     if (tabId >= _GetPurchasedTabsSize())

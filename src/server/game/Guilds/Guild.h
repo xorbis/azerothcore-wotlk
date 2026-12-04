@@ -733,7 +733,7 @@ public:
 
     // XorWoW: profession reagents taken straight from the guild bank (xorwow_craft_reagents.cpp)
     [[nodiscard]] uint8 XorWoWBankTabCount() const { return _GetPurchasedTabsSize(); }
-    [[nodiscard]] Item* XorWoWBankItem(uint8 tabId, uint8 slotId) const { return _GetItem(tabId, slotId); }
+    [[nodiscard]] Item* XorWoWBankItem(uint8 tabId, uint8 slotId) const;
     // withdrawals left today for that tab (0 without the right to view it, a huge number for the guild master)
     [[nodiscard]] int32 XorWoWRemainingWithdrawals(ObjectGuid guid, uint8 tabId) const;
     // uses up count of the stack in that slot, logged as a withdrawal; charge: counts as one of today's withdrawals
