@@ -4774,7 +4774,7 @@ void Spell::WriteCastResultInfo(WorldPacket& data, Player* caster, SpellInfo con
                     uint32 itemid    = spellInfo->Reagent[i];
                     uint32 itemcount = spellInfo->ReagentCount[i];
 
-                    if (!caster->HasItemCount(itemid, itemcount))
+                    if (!XorWoWHasReagent(caster, spellInfo, itemid, itemcount))   // XorWoW: bank + guild bank
                     {
                         missingItem = itemid;
                         break;
@@ -5761,8 +5761,36 @@ void Spell::TakeReagents()
         if (m_targets.GetItemTargetEntry() == itemid)
             m_targets.SetItemTarget(nullptr);
 
-        p_caster->DestroyItemCount(itemid, itemcount, true);
+        // XorWoW: the bags first, then the bank (DestroyItemCount's own order), then the guild bank
+        uint32 fromGuild = 0;
+        if (itemcount && XorWoWTakeGuildReagents && XorWoWExtraReagents && XorWoWExtraReagents(p_caster, m_spellInfo, itemid))
+        {
+            uint32 const own = p_caster->GetItemCount(itemid, true);
+            if (own < itemcount)
+            {
+                fromGuild = itemcount - own;
+                itemcount = own;
+            }
+        }
+
+        if (itemcount)
+            p_caster->DestroyItemCount(itemid, itemcount, true);
+        if (fromGuild)
+            XorWoWTakeGuildReagents(p_caster, m_spellInfo, itemid, fromGuild);
     }
+}
+
+// XorWoW: profession reagents from the bank and the guild bank (xorwow_craft_reagents.cpp)
+std::function<uint32(Player*, SpellInfo const*, uint32)> Spell::XorWoWExtraReagents;
+std::function<void(Player*, SpellInfo const*, uint32, uint32)> Spell::XorWoWTakeGuildReagents;
+
+bool Spell::XorWoWHasReagent(Player* player, SpellInfo const* spellInfo, uint32 itemId, uint32 count)
+{
+    if (player->HasItemCount(itemId, count))
+        return true;
+    if (!XorWoWExtraReagents)
+        return false;
+    return player->GetItemCount(itemId, false) + XorWoWExtraReagents(player, spellInfo, itemId) >= count;
 }
 
 void Spell::HandleThreatSpells()
@@ -7602,7 +7630,7 @@ SpellCastResult Spell::CheckItems(uint32* param1, uint32* param2)
                         }
                     }
                 }
-                if (!player->HasItemCount(itemid, itemcount))
+                if (!XorWoWHasReagent(player, m_spellInfo, itemid, itemcount))   // XorWoW: bank + guild bank
                     return SPELL_FAILED_REAGENTS;
             }
         }

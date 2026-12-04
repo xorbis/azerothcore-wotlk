@@ -1765,6 +1765,48 @@ bool Guild::HandleGuildHallPayment(CharacterDatabaseTransaction trans, ObjectGui
     return true;
 }
 
+// XorWoW: profession reagents from the guild bank (xorwow_craft_reagents.cpp)
+int32 Guild::XorWoWRemainingWithdrawals(ObjectGuid guid, uint8 tabId) const
+{
+    if (tabId >= _GetPurchasedTabsSize())
+        return 0;
+    if (Member const* member = GetMember(guid))
+        return _GetMemberRemainingSlots(*member, tabId);
+    return 0;
+}
+
+bool Guild::XorWoWConsumeBankItem(Player* player, uint8 tabId, uint8 slotId, uint32 count, bool charge)
+{
+    Item* item = _GetItem(tabId, slotId);
+    if (!item || !count || count > item->GetCount())
+        return false;
+
+    uint32 const entry = item->GetEntry();
+    CharacterDatabaseTransaction trans = CharacterDatabase.BeginTransaction();
+    if (count < item->GetCount())
+    {
+        item->SetCount(item->GetCount() - count);
+        item->FSetState(ITEM_CHANGED);
+        item->SaveToDB(trans);
+    }
+    else
+    {
+        _RemoveItem(trans, tabId, slotId);
+        item->DeleteFromDB(trans);
+        delete item;
+    }
+
+    if (charge)
+        _UpdateMemberWithdrawSlots(trans, player->GetGUID(), tabId);
+    _LogBankEvent(trans, GUILD_BANK_LOG_WITHDRAW_ITEM, tabId, player->GetGUID(), entry, uint16(count));
+    CharacterDatabase.CommitTransaction(trans);
+
+    SlotIds slots;
+    slots.insert(slotId);
+    _SendBankContentUpdate(tabId, slots);
+    return true;
+}
+
 bool Guild::HandleMemberWithdrawMoney(WorldSession* session, uint32 amount, bool repair)
 {
     //clamp amount to MAX_MONEY_AMOUNT, Players can't hold more than that anyway

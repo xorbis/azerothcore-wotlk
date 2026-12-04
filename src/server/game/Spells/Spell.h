@@ -25,6 +25,7 @@
 #include "SharedDefines.h"
 #include "SpellInfo.h"
 #include "Unit.h"
+#include <functional>
 
 class Unit;
 class Player;
@@ -504,6 +505,14 @@ public:
     bool CanAutoCast(Unit* target);
     void CheckSrc() { if (!m_targets.HasSrc()) m_targets.SetSrc(*m_caster); }
     void CheckDst() { if (!m_targets.HasDst()) m_targets.SetDst(*m_caster); }
+
+    // XorWoW: profession recipes also take their reagents from the bank, then the guild bank
+    // (xorwow_craft_reagents.cpp). XorWoWExtraReagents: how many of the item the player may use beyond
+    // what the bags hold (0 for spells and players it does not cover); XorWoWTakeGuildReagents: takes
+    // that many of it from the guild bank, once the bags and the bank are used up.
+    static std::function<uint32(Player*, SpellInfo const*, uint32 itemId)> XorWoWExtraReagents;
+    static std::function<void(Player*, SpellInfo const*, uint32 itemId, uint32 count)> XorWoWTakeGuildReagents;
+    static bool XorWoWHasReagent(Player* player, SpellInfo const* spellInfo, uint32 itemId, uint32 count);
 
     static void WriteCastResultInfo(WorldPacket& data, Player* caster, SpellInfo const* spellInfo, uint8 castCount, SpellCastResult result, SpellCustomErrors customError);
     static void SendCastResult(Player* caster, SpellInfo const* spellInfo, uint8 castCount, SpellCastResult result, SpellCustomErrors customError = SPELL_CUSTOM_ERROR_NONE);

@@ -730,6 +730,14 @@ public:
     void HandleMemberDepositMoney(WorldSession* session, uint32 amount);
     bool HandleMemberWithdrawMoney(WorldSession* session, uint32 amount, bool repair = false);
     bool HandleGuildHallPayment(CharacterDatabaseTransaction trans, ObjectGuid playerGuid, uint32 amount, bool refund);   // XorWoW: guild hall build mode
+
+    // XorWoW: profession reagents taken straight from the guild bank (xorwow_craft_reagents.cpp)
+    [[nodiscard]] uint8 XorWoWBankTabCount() const { return _GetPurchasedTabsSize(); }
+    [[nodiscard]] Item* XorWoWBankItem(uint8 tabId, uint8 slotId) const { return _GetItem(tabId, slotId); }
+    // withdrawals left today for that tab (0 without the right to view it, a huge number for the guild master)
+    [[nodiscard]] int32 XorWoWRemainingWithdrawals(ObjectGuid guid, uint8 tabId) const;
+    // uses up count of the stack in that slot, logged as a withdrawal; charge: counts as one of today's withdrawals
+    bool XorWoWConsumeBankItem(Player* player, uint8 tabId, uint8 slotId, uint32 count, bool charge);
     void HandleMemberLogout(WorldSession* session);
     void HandleDisband(WorldSession* session);
 

@@ -38,6 +38,7 @@ void AddSC_xorwow_item_lock();   // items locked in the bags or bank cannot be s
 void AddSC_xorwow_guild_bank_column();   // the guild bank column the XorWoW addon's radio buttons pick for deposits
 void AddSC_xorwow_view_distance();   // the XorWoW addon's Graphics slider for how far creatures and objects are seen
 void AddSC_xorwow_ghost_return();   // the XorWoW addon's ghost bar: back to the closest spirit healer
+void AddSC_xorwow_craft_reagents();   // profession recipes use reagents from the bank and the guild bank too
 
 // The name of this function should match:
 // void Add${NameOfDirectory}Scripts()
@@ -65,4 +66,5 @@ void AddCustomScripts()
     AddSC_xorwow_guild_bank_column();
     AddSC_xorwow_view_distance();
     AddSC_xorwow_ghost_return();
+    AddSC_xorwow_craft_reagents();
 }
