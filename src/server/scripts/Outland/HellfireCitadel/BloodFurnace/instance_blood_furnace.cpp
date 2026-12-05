@@ -19,12 +19,10 @@
 #include "InstanceMapScript.h"
 #include "InstanceScript.h"
 #include "blood_furnace.h"
-#include "GameTime.h"
-#include "Player.h"
+#include "Random.h"
 
-// XorWoW: longest wait for dead players before the next gauntlet stage opens anyway
-constexpr Seconds GAUNTLET_REZ_WAIT = 60s;
-constexpr uint32 GROUP_GAUNTLET_REZ = 1;
+// XorWoW: the lever opens every cell and Broggok's door at once, and the prisoners are weak
+constexpr uint32 PRISONER_HEALTH = 10000;
 
 DoorData const doorData[] =
 {
@@ -64,11 +62,18 @@ public:
             SetBossNumber(EncounterCount);
             LoadDoorData(doorData);
             LoadObjectData(creatureData, gameobjectData);
-        }
 
-        void Initialize() override
-        {
-            memset(&_prisonerCounter, 0, sizeof(_prisonerCounter));
+            // XorWoW: the prisoners laugh at the group for as long as they live, each one
+            // about every three seconds at a random moment so they don't laugh in unison.
+            scheduler.Schedule(1s, [this](TaskContext context)
+            {
+                for (uint8 i = 0; i < 4; ++i)
+                    for (ObjectGuid const& guid : _prisonersCell[i])
+                        if (Creature* prisoner = instance->GetCreature(guid))
+                            if (prisoner->IsAlive() && !urand(0, 2))
+                                prisoner->HandleEmoteCommand(EMOTE_ONESHOT_LAUGH);
+                context.Repeat(1s);
+            });
         }
 
         void OnCreatureCreate(Creature* creature) override
@@ -77,12 +82,6 @@ public:
                 StorePrisoner(creature);
 
             InstanceScript::OnCreatureCreate(creature);
-        }
-
-        void OnUnitDeath(Unit* unit) override
-        {
-            if (unit && unit->IsCreature() && unit->GetEntry() == NPC_NASCENT_FEL_ORC)
-                PrisonerDied(unit->GetGUID());
         }
 
         void OnGameObjectCreate(GameObject* go) override
@@ -120,11 +119,11 @@ public:
 
             if (type == DATA_BROGGOK)
             {
-                if (state == IN_PROGRESS)
-                    ActivateCell(DATA_PRISON_CELL1);
+                if (state == IN_PROGRESS && !_gauntletOpen)
+                    OpenGauntlet();
                 else if (state == NOT_STARTED)
                 {
-                    scheduler.CancelGroup(GROUP_GAUNTLET_REZ);
+                    _gauntletOpen = false;
                     ResetPrisons();
                     DoRespawnGameObject(DATA_BROGGOK_LEVER);
                 }
@@ -137,7 +136,6 @@ public:
         {
             for (uint8 i = 0; i < 4; ++i)
             {
-                _prisonerCounter[i] = _prisonersCell[i].size();
                 ResetPrisoners(_prisonersCell[i]);
                 HandleGameObject(_prisonGUIDs[i], false);
             }
@@ -156,6 +154,15 @@ public:
                 prisoner->Respawn(true);
             prisoner->SetUnitFlag(UNIT_FLAG_NON_ATTACKABLE);
             prisoner->SetImmuneToAll(true);
+            SetPrisonerHealth(prisoner);
+        }
+
+        static void SetPrisonerHealth(Creature* prisoner)
+        {
+            prisoner->SetCreateHealth(PRISONER_HEALTH);
+            prisoner->SetStatFlatModifier(UNIT_MOD_HEALTH, BASE_VALUE, float(PRISONER_HEALTH));
+            prisoner->SetMaxHealth(PRISONER_HEALTH);
+            prisoner->SetHealth(PRISONER_HEALTH);
         }
 
         void StorePrisoner(Creature* creature)
@@ -168,13 +175,11 @@ public:
                 if (posY >= 106.0f && posY <= 123.0f)
                 {
                     _prisonersCell[0].insert(creature->GetGUID());
-                    ++_prisonerCounter[0];
                     ResetPrisoner(creature);
                 }
                 else if (posY >= 76.0f && posY <= 91.0f)
                 {
                     _prisonersCell[1].insert(creature->GetGUID());
-                    ++_prisonerCounter[1];
                     ResetPrisoner(creature);
                 }
             }
@@ -183,80 +188,33 @@ public:
                 if (posY >= 106.0f && posY <= 123.0f)
                 {
                     _prisonersCell[2].insert(creature->GetGUID());
-                    ++_prisonerCounter[2];
                     ResetPrisoner(creature);
                 }
                 else if (posY >= 76.0f && posY <= 91.0f)
                 {
                     _prisonersCell[3].insert(creature->GetGUID());
-                    ++_prisonerCounter[3];
                     ResetPrisoner(creature);
                 }
             }
         }
 
-        void PrisonerDied(ObjectGuid guid)
+        // XorWoW: the lever (boss state IN_PROGRESS) releases all four cells together and opens
+        // Broggok's door. Broggok becomes attackable but waits for the group to come to him.
+        // Stock opened one cell per dead wave, which stalled whenever a prisoner's death was
+        // missed and could release a late cell on a group that had already moved on.
+        void OpenGauntlet()
         {
-            if (_prisonersCell[0].find(guid) != _prisonersCell[0].end() && --_prisonerCounter[0] <= 0)
-                QueueNextStage(DATA_PRISON_CELL2);
-            else if (_prisonersCell[1].find(guid) != _prisonersCell[1].end() && --_prisonerCounter[1] <= 0)
-                QueueNextStage(DATA_PRISON_CELL3);
-            else if (_prisonersCell[2].find(guid) != _prisonersCell[2].end() && --_prisonerCounter[2] <= 0)
-                QueueNextStage(DATA_PRISON_CELL4);
-            else if (_prisonersCell[3].find(guid) != _prisonersCell[3].end() && --_prisonerCounter[3] <= 0)
-                QueueNextStage(DATA_BROGGOK_REAR_DOOR);
-        }
-
-        // XorWoW: the gauntlet no longer holds the whole instance in combat (boss_broggok.cpp), so
-        // the group drops combat once a wave is dead. The next cell (or Broggok) then waits while
-        // anyone in the instance is dead, up to GAUNTLET_REZ_WAIT, so they can be resurrected.
-        bool AnyPlayerDead() const
-        {
-            for (MapReference const& ref : instance->GetPlayers())
-                if (Player* player = ref.GetSource())
-                    if (!player->IsGameMaster() && !player->IsAlive())
-                        return true;
-            return false;
-        }
-
-        void QueueNextStage(uint8 id)
-        {
-            if (!AnyPlayerDead())
+            _gauntletOpen = true;
+            for (uint8 i = 0; i < 4; ++i)
             {
-                ActivateCell(id);
-                return;
+                HandleGameObject(_prisonGUIDs[i], true);
+                ActivatePrisoners(_prisonersCell[i]);
             }
 
-            _stageWaitStart = GameTime::GetGameTime();
-            scheduler.Schedule(1s, GROUP_GAUNTLET_REZ, [this, id](TaskContext context)
-            {
-                if (AnyPlayerDead() && GameTime::GetGameTime() - _stageWaitStart < GAUNTLET_REZ_WAIT)
-                {
-                    context.Repeat(1s);
-                    return;
-                }
-                ActivateCell(id);
-            });
-        }
-
-        void ActivateCell(uint8 id)
-        {
-            switch (id)
-            {
-                case DATA_PRISON_CELL1:
-                case DATA_PRISON_CELL2:
-                case DATA_PRISON_CELL3:
-                case DATA_PRISON_CELL4:
-                    HandleGameObject(_prisonGUIDs[id - DATA_PRISON_CELL1], true);
-                    ActivatePrisoners(_prisonersCell[id - DATA_PRISON_CELL1]);
-                    break;
-                case DATA_BROGGOK_REAR_DOOR:
-                    if (GameObject* go = GetGameObject(DATA_BROGGOK_REAR_DOOR))
-                        HandleGameObject(ObjectGuid::Empty, true, go);
-                    if (Creature* broggok = GetCreature(DATA_BROGGOK))
-                        broggok->AI()->DoAction(ACTION_ACTIVATE_BROGGOK);
-                    break;
-            }
+            if (GameObject* go = GetGameObject(DATA_BROGGOK_REAR_DOOR))
+                HandleGameObject(ObjectGuid::Empty, true, go);
+            if (Creature* broggok = GetCreature(DATA_BROGGOK))
+                broggok->AI()->DoAction(ACTION_ACTIVATE_BROGGOK);
         }
 
         void ActivatePrisoners(GuidSet prisoners)
@@ -264,6 +222,7 @@ public:
             for (ObjectGuid const& guid : prisoners)
                 if (Creature* prisoner = instance->GetCreature(guid))
                 {
+                    SetPrisonerHealth(prisoner);
                     prisoner->RemoveUnitFlag(UNIT_FLAG_NON_ATTACKABLE);
                     prisoner->SetImmuneToAll(false);
                     prisoner->SetInCombatWithZone();
@@ -273,8 +232,7 @@ public:
         private:
             ObjectGuid _prisonGUIDs[4];
             GuidSet _prisonersCell[4];
-            uint8 _prisonerCounter[4];
-            Seconds _stageWaitStart = 0s;
+            bool _gauntletOpen = false;
     };
 
     InstanceScript* GetInstanceScript(InstanceMap* map) const override

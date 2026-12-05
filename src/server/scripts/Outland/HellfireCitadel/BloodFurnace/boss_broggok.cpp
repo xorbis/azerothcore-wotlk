@@ -24,6 +24,8 @@
 #include "blood_furnace.h"
 #include "Player.h"
 #include "SpellMgr.h"
+#include "UnitScript.h"
+#include "AreaDefines.h"
 
 enum Say
 {
@@ -54,6 +56,19 @@ struct boss_broggok : public BossAI
     {
         Talk(SAY_AGGRO);
         _JustEngagedWith();
+        scheduler.Schedule(10s, [this](TaskContext context)
+        {
+            DoCastVictim(SPELL_SLIME_SPRAY);
+            context.Repeat(7s, 12s);
+        }).Schedule(5s, [this](TaskContext context)
+        {
+            DoCastRandomTarget(SPELL_POISON_BOLT);
+            context.Repeat(6s, 11s);
+        }).Schedule(7s, [this](TaskContext context)
+        {
+            DoCastSelf(SPELL_POISON_CLOUD);
+            context.Repeat(20s);
+        });
     }
 
     void JustSummoned(Creature* summoned) override
@@ -64,10 +79,10 @@ struct boss_broggok : public BossAI
         summoned->CastSpell(summoned, SPELL_POISON, true, 0, 0, me->GetGUID());
     }
 
-    // XorWoW: during the gauntlet Broggok stays out of combat so the group drops combat between
-    // waves and can resurrect (instance_blood_furnace.cpp holds the next cell while anyone is
-    // dead). He used to keep the wipe check through zone combat, so it is done here instead:
-    // nobody alive in the instance resets the gauntlet.
+    // XorWoW: the lever releases every cell and opens his door at once (instance_blood_furnace.cpp);
+    // Broggok then waits in his room until the group pulls him instead of joining zone combat.
+    // Until he is engaged the wipe check is done here: nobody alive in the instance resets the
+    // gauntlet.
     void UpdateAI(uint32 diff) override
     {
         if (!me->IsEngaged() && instance->GetBossState(DATA_BROGGOK) == IN_PROGRESS)
@@ -103,20 +118,6 @@ struct boss_broggok : public BossAI
                 instance->SetBossState(DATA_BROGGOK, IN_PROGRESS);
                 break;
             case ACTION_ACTIVATE_BROGGOK:
-                me->SetInCombatWithZone();
-                scheduler.Schedule(10s, [this](TaskContext context)
-                {
-                    DoCastVictim(SPELL_SLIME_SPRAY);
-                    context.Repeat(7s, 12s);
-                }).Schedule(5s, [this](TaskContext context)
-                {
-                    DoCastRandomTarget(SPELL_POISON_BOLT);
-                    context.Repeat(6s, 11s);
-                }).Schedule(7s, [this](TaskContext context)
-                {
-                    DoCastSelf(SPELL_POISON_CLOUD);
-                    context.Repeat(20s);
-                });
                 me->SetReactState(REACT_AGGRESSIVE);
                 me->RemoveUnitFlag(UNIT_FLAG_NON_ATTACKABLE);
                 me->SetImmuneToAll(false);
@@ -173,8 +174,38 @@ class spell_broggok_poison_cloud : public AuraScript
     }
 };
 
+// XorWoW: the gauntlet releases every cell at once (instance_blood_furnace.cpp), so the
+// Nascent Fel Orcs deal 20% of their normal damage: melee and their Concussion Blow / Stomp.
+constexpr float PRISONER_DAMAGE_PCT = 0.2f;
+
+class unit_broggok_prisoner_damage : public UnitScript
+{
+public:
+    unit_broggok_prisoner_damage() : UnitScript("unit_broggok_prisoner_damage", true,
+        { UNITHOOK_MODIFY_MELEE_DAMAGE, UNITHOOK_MODIFY_SPELL_DAMAGE_TAKEN }) { }
+
+    static bool IsPrisoner(Unit const* attacker)
+    {
+        return attacker && attacker->GetEntry() == NPC_NASCENT_FEL_ORC && attacker->IsCreature()
+            && attacker->GetMapId() == MAP_HELLFIRE_CITADEL_THE_BLOOD_FURNACE;
+    }
+
+    void ModifyMeleeDamage(Unit* /*target*/, Unit* attacker, uint32& damage) override
+    {
+        if (IsPrisoner(attacker))
+            damage = uint32(damage * PRISONER_DAMAGE_PCT);
+    }
+
+    void ModifySpellDamageTaken(Unit* /*target*/, Unit* attacker, int32& damage, SpellInfo const* /*spellInfo*/) override
+    {
+        if (IsPrisoner(attacker))
+            damage = int32(damage * PRISONER_DAMAGE_PCT);
+    }
+};
+
 void AddSC_boss_broggok()
 {
+    new unit_broggok_prisoner_damage();
     RegisterBloodFurnaceCreatureAI(boss_broggok);
     RegisterSpellScript(spell_broggok_poison_cloud);
     new go_broggok_lever();
