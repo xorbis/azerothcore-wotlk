@@ -1797,7 +1797,9 @@ bool Guild::XorWoWConsumeBankItem(Player* player, uint8 tabId, uint8 slotId, uin
     }
     else
     {
+        // guild bank items are in the world (BankTab::LoadItemFromDB), like BankTab::Delete does
         _RemoveItem(trans, tabId, slotId);
+        item->RemoveFromWorld();
         item->DeleteFromDB(trans);
         delete item;
     }
