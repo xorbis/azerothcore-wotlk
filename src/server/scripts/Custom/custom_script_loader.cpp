@@ -39,6 +39,7 @@ void AddSC_xorwow_guild_bank_column();   // the guild bank column the XorWoW add
 void AddSC_xorwow_view_distance();   // the XorWoW addon's Graphics slider for how far creatures and objects are seen
 void AddSC_xorwow_ghost_return();   // the XorWoW addon's ghost bar: back to the closest spirit healer
 void AddSC_xorwow_craft_reagents();   // profession recipes use reagents from the bank and the guild bank too
+void AddSC_xorwow_adamantite_shell_machine();   // the Adamantite Shell Machine dispenses 1000 shells per charge
 
 // The name of this function should match:
 // void Add${NameOfDirectory}Scripts()
@@ -67,4 +68,5 @@ void AddCustomScripts()
     AddSC_xorwow_view_distance();
     AddSC_xorwow_ghost_return();
     AddSC_xorwow_craft_reagents();
+    AddSC_xorwow_adamantite_shell_machine();
 }
