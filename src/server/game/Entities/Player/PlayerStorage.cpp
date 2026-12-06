@@ -5248,8 +5248,13 @@ bool Player::LoadFromDB(ObjectGuid playerGuid, CharacterDatabaseQueryHolder cons
 
     Map* map = nullptr;
 
+    // XorWoW: a scripted instance map (guild hall) - its script picks the instance at CreateMap, whatever
+    // was saved: a group on Heroic (the hall has Normal only) or a save made during a teleport
+    // (instance id 0) must not count as a dungeon reset and send the player to the hearthstone point
+    auto IsScriptedInstanceMap = [&mapId]() { return sMapMgr->GetScriptedInstanceMap(mapId) != nullptr; };
+
     // pussywizard: group changed difficulty when player was offline, teleport to the enterance of new difficulty
-    if (mapEntry && ((mapEntry->IsNonRaidDungeon() && dungeonDiff != GetDungeonDifficulty()) || (mapEntry->IsRaid() && raidDiff != GetRaidDifficulty())))
+    if (mapEntry && !IsScriptedInstanceMap() && ((mapEntry->IsNonRaidDungeon() && dungeonDiff != GetDungeonDifficulty()) || (mapEntry->IsRaid() && raidDiff != GetRaidDifficulty())))
     {
         bool fixed = false;
         if (uint32 destInstId = sInstanceSaveMgr->PlayerGetDestinationInstanceId(this, mapId, GetDifficulty(mapEntry->IsRaid())))
@@ -5390,7 +5395,7 @@ bool Player::LoadFromDB(ObjectGuid playerGuid, CharacterDatabaseQueryHolder cons
         }
 
         // check whether player was unbound or is bound to another instance
-        if (instanceId)
+        if (instanceId && !IsScriptedInstanceMap())
         {
             InstanceSave* save = sInstanceSaveMgr->PlayerGetInstanceSave(GetGUID(), mapId, GetDifficulty(mapEntry->IsRaid()));
             if (!save || save->GetInstanceId() != instanceId)
@@ -5399,7 +5404,7 @@ bool Player::LoadFromDB(ObjectGuid playerGuid, CharacterDatabaseQueryHolder cons
     }
 
     // if the player is in an instance and it has been reset in the meantime teleport him to the entrance
-    if ((instanceId && !sInstanceSaveMgr->GetInstanceSave(instanceId) && !mapEntry->IsBattlegroundOrArena()) || (!instanceId && mapEntry->IsDungeon()))
+    if (!IsScriptedInstanceMap() && ((instanceId && !sInstanceSaveMgr->GetInstanceSave(instanceId) && !mapEntry->IsBattlegroundOrArena()) || (!instanceId && mapEntry->IsDungeon())))
     {
         AreaTriggerTeleport const* at = sObjectMgr->GetMapEntranceTrigger(mapId);
         if (at)
