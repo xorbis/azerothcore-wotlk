@@ -187,6 +187,20 @@ void WorldSession::HandleGroupInviteOpcode(WorldPacket& recvData)
         return;
     }
 
+    // XorWoW: a bot answers an invite once, when it arrives; if that answer fails half way the invite is
+    // neither accepted nor declined and stays until the bot logs out, so every later invite to it says
+    // "already in a group" and the stale invitee fills a raid slot. A new invite replaces the old one.
+    if (Group* stale = invitedPlayer->GetGroupInvite();
+        stale && invitedPlayer->GetSession()->IsBot() && !invitedPlayer->GetGroup() &&
+        !invitedPlayer->GetOriginalGroup())
+    {
+        if (stale == invitingPlayer->GetGroup() || stale == invitingPlayer->GetOriginalGroup() ||
+            stale == invitingPlayer->GetGroupInvite())
+            stale->RemoveInvite(invitedPlayer); // our own group: AddInvite below puts it back
+        else
+            invitedPlayer->UninviteFromGroup(); // someone else's: decline it, as a client would
+    }
+
     Group* group = invitingPlayer->GetGroup();
     if (group && group->isBGGroup())
         group = invitingPlayer->GetOriginalGroup();
