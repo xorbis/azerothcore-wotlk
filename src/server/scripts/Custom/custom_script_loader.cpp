@@ -40,6 +40,7 @@ void AddSC_xorwow_view_distance();   // the XorWoW addon's Graphics slider for h
 void AddSC_xorwow_ghost_return();   // the XorWoW addon's ghost bar: back to the closest spirit healer
 void AddSC_xorwow_craft_reagents();   // profession recipes use reagents from the bank and the guild bank too
 void AddSC_xorwow_adamantite_shell_machine();   // the Adamantite Shell Machine dispenses 1000 shells per charge
+void AddSC_xorwow_raid_bloodlust();   // in raid instances only human players cast Bloodlust / Heroism
 
 // The name of this function should match:
 // void Add${NameOfDirectory}Scripts()
@@ -69,4 +70,5 @@ void AddCustomScripts()
     AddSC_xorwow_ghost_return();
     AddSC_xorwow_craft_reagents();
     AddSC_xorwow_adamantite_shell_machine();
+    AddSC_xorwow_raid_bloodlust();
 }
