@@ -132,8 +132,22 @@ struct boss_felblood_kaelthas : public BossAI
             orb->RemoveGameObjectFlag(GO_FLAG_NOT_SELECTABLE);
     }
 
+    void EndIntro()
+    {
+        _introActive = false;
+        me->ClearEmoteState();
+        me->SetReactState(REACT_AGGRESSIVE);
+    }
+
     void JustEngagedWith(Unit* who) override
     {
+        if (_introActive)
+        {
+            EndIntro();
+            if (who)
+                AttackStart(who);
+        }
+
         BossAI::JustEngagedWith(who);
 
         ScheduleTimedEvent(0ms, [&]{
@@ -164,20 +178,26 @@ struct boss_felblood_kaelthas : public BossAI
 
             if (counter == 6 && !me->IsInCombat())
             {
+                // XorWoW: he can be attacked during the speech, and the first hit ends it
+                // (see JustEngagedWith). Passive so walking up to listen does not pull him.
+                _introActive = true;
+                me->SetReactState(REACT_PASSIVE);
                 me->SetEmoteState(EMOTE_STATE_TALK);
                 Talk(SAY_AGGRO);
 
                 me->m_Events.AddEventAtOffset([&] {
-                    me->HandleEmoteCommand(EMOTE_ONESHOT_LAUGH_NO_SHEATHE);
+                    if (_introActive)
+                        me->HandleEmoteCommand(EMOTE_ONESHOT_LAUGH_NO_SHEATHE);
                 }, 15s);
 
-                Talk(SAY_AGGRO_2, 20s);
-                me->SetImmuneToAll(true);
+                me->m_Events.AddEventAtOffset([&] {
+                    if (_introActive)
+                        Talk(SAY_AGGRO_2);
+                }, 20s);
 
                 me->m_Events.AddEventAtOffset([&] {
-                    me->ClearEmoteState();
-                    me->SetReactState(REACT_AGGRESSIVE);
-                    me->SetImmuneToAll(false);
+                    if (_introActive)
+                        EndIntro();
                 }, 35s);
             }
         }
@@ -247,6 +267,7 @@ struct boss_felblood_kaelthas : public BossAI
     }
 private:
     uint8 _gravityLapseCounter;
+    bool _introActive = false;
 };
 
 class spell_mt_phoenix_burn : public SpellScript

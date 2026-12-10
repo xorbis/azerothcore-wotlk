@@ -16,6 +16,7 @@
  */
 
 #include "CreatureScript.h"
+#include "GameObject.h"
 #include "InstanceMapScript.h"
 #include "InstanceScript.h"
 #include "ScriptedCreature.h"
@@ -45,7 +46,8 @@ ObjectData const summonerData[] =
 DoorData const doorData[] =
 {
     { GO_SELIN_DOOR,           DATA_SELIN_FIREHEART, DOOR_TYPE_PASSAGE },
-    { GO_SELIN_ENCOUNTER_DOOR, DATA_SELIN_FIREHEART, DOOR_TYPE_ROOM    },
+    // XorWoW: GO_SELIN_ENCOUNTER_DOOR no longer closes on aggro (bots ran through it and
+    // broke the fight); it is kept open in OnGameObjectCreate.
     { GO_VEXALLUS_DOOR,        DATA_VEXALLUS,        DOOR_TYPE_PASSAGE },
     { GO_DELRISSA_DOOR,        DATA_DELRISSA,        DOOR_TYPE_PASSAGE },
     { GO_KAEL_DOOR,            DATA_KAELTHAS,        DOOR_TYPE_ROOM    },
@@ -75,6 +77,14 @@ public:
             LoadObjectData(creatureData, gameobjectData);
             LoadDoorData(doorData);
             LoadSummonData(summonerData);
+        }
+
+        void OnGameObjectCreate(GameObject* go) override
+        {
+            InstanceScript::OnGameObjectCreate(go);
+
+            if (go->GetEntry() == GO_SELIN_ENCOUNTER_DOOR)
+                go->SetGoState(GO_STATE_ACTIVE);
         }
 
         void ProcessEvent(WorldObject* /*obj*/, uint32 eventId) override
