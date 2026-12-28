@@ -482,7 +482,10 @@ bool Group::AddMember(Player* player, uint8 roles /* = 0 */)
     if (!isRaidGroup())                                      // reset targetIcons for non-raid-groups
     {
         for (uint8 i = 0; i < TARGETICONCOUNT; ++i)
+        {
             m_targetIcons[i].Clear();
+            m_targetIconSetters[i].Clear();
+        }
     }
 
     if (!isBGGroup() && !isBFGroup())
@@ -1846,6 +1849,7 @@ void Group::SetTargetIcon(uint8 id, ObjectGuid whoGuid, ObjectGuid targetGuid)
                 SetTargetIcon(i, ObjectGuid::Empty, ObjectGuid::Empty);
 
     m_targetIcons[id] = targetGuid;
+    m_targetIconSetters[id] = targetGuid ? whoGuid : ObjectGuid::Empty;
 
     WorldPacket data(MSG_RAID_TARGET_UPDATE, (1 + 8 + 1 + 8));
     data << uint8(0);                                       // set targets

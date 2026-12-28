@@ -273,6 +273,8 @@ public:
 
     //mod_playerbots
     ObjectGuid const GetTargetIcon(uint8 id) const { return m_targetIcons[id]; }
+    // XorWoW: who placed the icon (empty when unknown, e.g. loaded from the DB), so bots can tell their own marks
+    ObjectGuid const GetTargetIconSetter(uint8 id) const { return m_targetIconSetters[id]; }
 
     Difficulty GetDifficulty(bool isRaid) const;
     Difficulty GetDungeonDifficulty() const;
@@ -365,6 +367,7 @@ protected:
     Battlefield*        m_bfGroup;
     Battleground*       m_bgGroup;
     ObjectGuid          m_targetIcons[TARGETICONCOUNT];
+    ObjectGuid          m_targetIconSetters[TARGETICONCOUNT];
     LootMethod          m_lootMethod;
     ItemQualities       m_lootThreshold;
     ObjectGuid          m_looterGuid;
