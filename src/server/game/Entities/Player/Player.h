@@ -1273,6 +1273,9 @@ public:
     // Set by the script; notify: tell the player why.
     static std::function<bool(Player*, Item const*, bool notify)> XorWoWItemLocked;
     bool IsXorWoWItemLocked(Item const* item, bool notify = true) { return item && XorWoWItemLocked && XorWoWItemLocked(this, item, notify); }
+    // XorWoW: whether a bot's AI plays it as a tank - 1 tank, 0 not, -1 not a bot. Set by mod-playerbots;
+    // xorwow_unit_marks.cpp tells a bear from a cat with it.
+    static std::function<int(Player*)> XorWoWBotTank;
     [[nodiscard]] Item* GetItemByEntry(uint32 entry) const;
     [[nodiscard]] Item* GetItemByPos(uint16 pos) const;
     [[nodiscard]] Item* GetItemByPos(uint8 bag, uint8 slot) const;

@@ -156,6 +156,7 @@ static uint32 copseReclaimDelay[MAX_DEATH_COUNT] = { 30, 60, 120 };
 #pragma warning(disable:4355)
 #endif
 std::function<bool(Player*, Item const*, bool)> Player::XorWoWItemLocked;
+std::function<int(Player*)> Player::XorWoWBotTank;
 
 Player::Player(WorldSession* session): Unit(), m_mover(this), _cinematicMgr(*this)
 {

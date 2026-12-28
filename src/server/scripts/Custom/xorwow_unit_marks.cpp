@@ -9,7 +9,7 @@
  *       -> "MARK;R;Name=*,Name=@,Name"   '*' bot, '@' altbot, no mark: a player, offline or unknown
  *          (the names exactly as asked; split over several messages when long)
  *   "MARK;S;Name,Name,..."  the same, with the spec of each bot and altbot
- *       -> "MARK;S;Name=*8.1,Name=@11.2,Name=@,Name"  mark, then class id '.' talent tree (0-2, most points spent);
+ *       -> "MARK;S;Name=*8.1,Name=@11.2,Name=@,Name"  mark, then class id '.' talent tree (0-2, most points spent; 3: a feral druid playing cat);
  *          the mark alone when no talent point is spent yet
  *   "MARK;W;Name,Name,..."  the spec of every online character, players too (the /who Spec column)
  *       -> "MARK;W;Name=8.1,Name"         class id '.' talent tree; the name alone when offline or no point spent
@@ -73,12 +73,30 @@ namespace
             Send(player, head + ";" + body);
     }
 
-    // "<class>.<tree>" for a character with talent points spent, else "".
+    constexpr uint32 DRUID_TREE_FERAL = 1;
+    constexpr uint32 DRUID_TREE_CAT = 3;           // not a real tree: a feral druid that is not a bear
+    constexpr uint32 SPELL_THICK_HIDE_RANK_3 = 16931;
+
+    // A feral druid plays bear: a bot by its AI's strategies (tank or not), anyone else by the rule
+    // mod-playerbots picks a new bot's strategy with - Thick Hide at rank 3.
+    bool IsBear(Player* target)
+    {
+        int tank = Player::XorWoWBotTank ? Player::XorWoWBotTank(target) : -1;
+        if (tank >= 0)
+            return tank == 1;
+        return target->HasAura(SPELL_THICK_HIDE_RANK_3);
+    }
+
+    // "<class>.<tree>" for a character with talent points spent, else "". A feral druid that is not a
+    // bear gets tree 3, so the addon shows a cat.
     std::string Spec(Player* target)
     {
         if (target->CalculateTalentsPoints() <= target->GetFreeTalentPoints())
             return "";
-        return Acore::StringFormat("{}.{}", target->getClass(), target->GetMostPointsTalentTree());
+        uint32 tree = target->GetMostPointsTalentTree();
+        if (target->getClass() == CLASS_DRUID && tree == DRUID_TREE_FERAL && !IsBear(target))
+            tree = DRUID_TREE_CAT;
+        return Acore::StringFormat("{}.{}", target->getClass(), tree);
     }
 
     // kind: 'R' marks, 'S' marks with the specs of bots and altbots, 'W' the specs of everyone
