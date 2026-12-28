@@ -462,7 +462,10 @@ bool Group::AddMember(Player* player, uint8 roles /* = 0 */)
 
     SubGroupCounterIncrease(subGroup);
 
-    player->SetGroupInvite(nullptr);
+    // XorWoW: a player added without accepting (a bot joining its master) also leaves the invitee list of the
+    // group that invited it; clearing only the player's side left a stale entry there
+    if (Group* invite = player->GetGroupInvite())
+        invite->RemoveInvite(player);
     if (player->GetGroup())
     {
         if (isBGGroup() || isBFGroup()) // if player is in group and he is being added to BG raid group, then call SetBattlegroundRaid()

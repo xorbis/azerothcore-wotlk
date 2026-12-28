@@ -64,6 +64,7 @@ void WorldSession::SendPartyResult(PartyOperation operation, std::string const& 
 // XorWoW: the smallest player cap of the raid instances that the player or a group member is in
 // (0 if none). The cap itself only stops a player at the instance door ("instance is full"),
 // so the raid would grow past it without a word; invites are refused once it is reached.
+// Bots in the group don't count: one left behind in Karazhan would cap a raid forming for Tempest Keep.
 static uint32 RaidCapOf(Player* player, Group* group, std::string& mapName)
 {
     uint32 cap = 0;
@@ -84,7 +85,8 @@ static uint32 RaidCapOf(Player* player, Group* group, std::string& mapName)
     consider(player);
     if (group)
         for (GroupReference* itr = group->GetFirstMember(); itr; itr = itr->next())
-            consider(itr->GetSource());
+            if (Player* member = itr->GetSource(); member && !member->GetSession()->IsBot())
+                consider(member);
     return cap;
 }
 
@@ -246,8 +248,9 @@ void WorldSession::HandleGroupInviteOpcode(WorldPacket& recvData)
         }
     }
 
-    // XorWoW: raid instance cap reached, pending invites counted
-    if (RaidCapReached(this, invitingPlayer, group, group ? group->GetMembersCount() + group->GetInviteeCount() : 1))
+    // XorWoW: raid instance cap reached. Pending invites don't count: one that is never answered would hold
+    // a raid slot, and the accept checks the cap again
+    if (RaidCapReached(this, invitingPlayer, group, group && group->IsCreated() ? group->GetMembersCount() : 1))
         return;
 
     // xinef: if player has no group, check group invite
