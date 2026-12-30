@@ -400,12 +400,12 @@ void WorldSession::HandleItemQuerySingleOpcode(WorldPacket& recvData)
 
     LOG_DEBUG("network.opcode", "STORAGE: Item Query = {}", item);
 
-    // XorWoW: the Hood of the Malefic with looping wings (mod-transmog-plus, TransmogWings.cpp) is only
+    // XorWoW: the Hood of the Malefic with the fast wings (mod-transmog-plus, TransmogWings.cpp) is only
     // ever seen on a player, it has no template: inspecting one shows the real hood
-    constexpr uint32 loopingWingsHood = 262001;
+    constexpr uint32 fastWingsHood = 262001;
     constexpr uint32 hoodOfTheMalefic = 31051;
 
-    ItemTemplate const* pProto = sObjectMgr->GetItemTemplate(item == loopingWingsHood ? hoodOfTheMalefic : item);
+    ItemTemplate const* pProto = sObjectMgr->GetItemTemplate(item == fastWingsHood ? hoodOfTheMalefic : item);
     if (pProto)
     {
         std::string Name = pProto->Name1;
