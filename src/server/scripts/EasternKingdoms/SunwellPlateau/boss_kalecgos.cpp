@@ -535,12 +535,12 @@ class spell_kalecgos_spectral_realm_aura : public AuraScript
 
     bool Validate(SpellInfo const* /*spellInfo*/) override
     {
-        return ValidateSpellInfo({ SPELL_SPECTRAL_EXHAUSTION, SPELL_TELEPORT_NORMAL_REALM });
+        return ValidateSpellInfo({ SPELL_TELEPORT_NORMAL_REALM });
     }
 
     void OnRemove(AuraEffect const*  /*aurEff*/, AuraEffectHandleModes /*mode*/)
     {
-        GetUnitOwner()->CastSpell(GetUnitOwner(), SPELL_SPECTRAL_EXHAUSTION, true);
+        // XorWoW: no Spectral Exhaustion (stock: 60s without rifts), players may take the next rift right away
         GetUnitOwner()->CastSpell(GetUnitOwner(), SPELL_TELEPORT_NORMAL_REALM, true);
     }
 
