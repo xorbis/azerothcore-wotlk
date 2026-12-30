@@ -4842,6 +4842,15 @@ void SpellMgr::LoadSpellInfoCorrections()
         spellInfo->Effects[EFFECT_2].TargetA = SpellImplicitTargetInfo(TARGET_UNIT_TARGET_ENEMY);
     });
 
+    // XorWoW: Meteor Slash (Brutallus) no longer leaves its stacking +75% fire damage taken,
+    // bots cannot take turns in front of him. The damage, still split between the targets,
+    // is sized for two tanks: 8000 instead of 20000 for half a raid
+    ApplySpellFix({ 45150 }, [](SpellInfo* spellInfo)
+    {
+        spellInfo->Effects[EFFECT_0].BasePoints = 7999; // + 1
+        spellInfo->Effects[EFFECT_1].Effect = 0;
+    });
+
     // Felmyst Strafe (Top)
     ApplySpellFix({ 45585 }, [](SpellInfo* spellInfo)
     {
